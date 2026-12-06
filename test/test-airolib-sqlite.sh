@@ -23,4 +23,16 @@ echo Harkonen | "${abs_builddir}/../airolib-ng${EXEEXT}" "${tmpfile}" --import e
 "${abs_builddir}/../aircrack-ng${EXEEXT}" -q -e Harkonen  -r "${tmpfile}"  "${TESTDIR}/wpa2.eapol.cap" | ${GREP} 'KEY FOUND! \[ 12345678 \]'
 [ $? -ne 0 ] && exit 1
 
+awk 'BEGIN { for (i = 1; i <= 49999; i++) print "stats-essid-" i }' |
+    "${abs_builddir}/../airolib-ng${EXEEXT}" "${tmpfile}" --import essid -
+[ $? -ne 0 ] && exit 1
+
+awk 'BEGIN { for (i = 1; i <= 49767; i++) print "stats-passwd-" i }' |
+    "${abs_builddir}/../airolib-ng${EXEEXT}" "${tmpfile}" --import passwd -
+[ $? -ne 0 ] && exit 1
+
+LC_ALL=C "${abs_builddir}/../airolib-ng${EXEEXT}" "${tmpfile}" --stats |
+    ${GREP} -Fx 'There are 50000 ESSIDs and 50000 passwords in the database. 233 out of 2500000000 possible combinations have been computed (9.32e-06%).'
+[ $? -ne 0 ] && exit 1
+
 exit 0
