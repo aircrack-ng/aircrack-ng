@@ -40,6 +40,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <string.h>
 #include <sqlite3.h>
 #include <sys/time.h>
@@ -371,16 +372,16 @@ static int sql_stdout(sqlite3 * db, const char * sql, int * rowcount)
 	return (rc);
 }
 
-// retrieve a single int value using a sql query.
+// retrieve a single integer value using a sql query.
 // returns 0 if something goes wrong. beware! create your own statement if you
 // need error handling.
-static int query_int(sqlite3 * db, const char * sql)
+static int64_t query_int64(sqlite3 * db, const char * sql)
 {
 	REQUIRE(db != NULL);
 
 	sqlite3_stmt * stmt;
 	int rc;
-	int ret;
+	int64_t ret;
 
 	rc = sql_prepare(db, sql, &stmt, -1);
 	if (rc != SQLITE_OK || stmt == 0 || sqlite3_column_count(stmt) == 0)
@@ -393,13 +394,13 @@ static int query_int(sqlite3 * db, const char * sql)
 		rc = sql_step(stmt, -1);
 		if (rc == SQLITE_ROW)
 		{
-			ret = sqlite3_column_int(stmt, 0);
+			ret = sqlite3_column_int64(stmt, 0);
 		}
 		else
 		{
 #ifdef SQL_DEBUG
 			printf(
-				"DEBUG: query_int() returns with sql_step() != SQLITE_ROW\n");
+				"DEBUG: query_int64() returns with sql_step() != SQLITE_ROW\n");
 #endif
 			ret = 0;
 		}
@@ -410,6 +411,11 @@ static int query_int(sqlite3 * db, const char * sql)
 	return (ret);
 }
 
+static int query_int(sqlite3 * db, const char * sql)
+{
+	return (int) query_int64(db, sql);
+}
+
 // throw some statistics about the db to stdout.
 // if precise!=0 the stats will be queried nail by nail which can be slow
 static void show_stats(sqlite3 * db, int precise)
@@ -418,32 +424,33 @@ static void show_stats(sqlite3 * db, int precise)
 
 	sql_exec(db, "BEGIN;");
 
-	int essids = query_int(db, "SELECT COUNT(*) FROM essid;");
-	int passwds = query_int(db, "SELECT COUNT(*) FROM passwd;");
-	int done;
+	int64_t essids = query_int64(db, "SELECT COUNT(*) FROM essid;");
+	int64_t passwds = query_int64(db, "SELECT COUNT(*) FROM passwd;");
+	int64_t total = essids * passwds;
+	int64_t done;
 
 	if (precise != 0)
 	{
 		printf("Determining precise statistics may be slow...\n");
-		done = query_int(db,
-						 "SELECT COUNT(*) FROM essid,passwd INNER JOIN pmk "
-						 "ON pmk.essid_id = essid.essid_id AND "
-						 "pmk.passwd_id = passwd.passwd_id");
+		done = query_int64(db,
+						   "SELECT COUNT(*) FROM essid,passwd INNER JOIN pmk "
+						   "ON pmk.essid_id = essid.essid_id AND "
+						   "pmk.passwd_id = passwd.passwd_id");
 	}
 	else
 	{
-		done = query_int(db, "SELECT COUNT(*) FROM pmk;");
+		done = query_int64(db, "SELECT COUNT(*) FROM pmk;");
 	}
 
 	fprintf(stdout,
-			"There are %i ESSIDs and %i passwords in the database. %i out of "
-			"%i possible combinations have been computed (%g%%).\n\n",
+			"There are %" PRId64 " ESSIDs and %" PRId64
+			" passwords in the database. %" PRId64 " out of %" PRId64
+			" possible combinations have been computed (%g%%).\n\n",
 			essids,
 			passwds,
 			done,
-			essids * passwds,
-			essids * passwds > 0 ? ((double) done * 100) / (essids * passwds)
-								 : 0);
+			total,
+			total > 0 ? (double) done * 100 / total : 0);
 
 	if (precise != 0)
 	{
