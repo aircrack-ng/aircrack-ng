@@ -59,7 +59,6 @@
 #include <stdio.h>
 #include <ctype.h>
 #include <errno.h>
-#include <time.h>
 #include <getopt.h>
 #include <pthread.h>
 #include <limits.h>
