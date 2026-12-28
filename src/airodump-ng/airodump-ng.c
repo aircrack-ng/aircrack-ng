@@ -6029,16 +6029,16 @@ int main(int argc, char * argv[])
 	console_utf8_enable();
 	ac_crypto_init();
 
-	ALLEGE(pthread_mutex_init(&(lopt.mx_print), NULL) == 0);
-	ALLEGE(pthread_mutex_init(&(lopt.mx_sort), NULL) == 0);
-
-	textstyle(TEXT_RESET); //(TEXT_RESET, TEXT_BLACK, TEXT_WHITE);
-
 	/* initialize a bunch of variables */
 
 	rand_init();
 	memset(&opt, 0, sizeof(opt));
 	memset(&lopt, 0, sizeof(lopt));
+
+	ALLEGE(pthread_mutex_init(&(lopt.mx_print), NULL) == 0);
+	ALLEGE(pthread_mutex_init(&(lopt.mx_sort), NULL) == 0);
+
+	textstyle(TEXT_RESET); //(TEXT_RESET, TEXT_BLACK, TEXT_WHITE);
 
 	h80211 = NULL;
 	ivs_only = 0;
