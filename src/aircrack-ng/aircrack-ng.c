@@ -4056,9 +4056,9 @@ static inline int calculate_passphrase_length(uint8_t * key)
 	// ensure NULL termination, after above checks
 	key[i] = '\0';
 
-	// ensure only valid characters in byte sequence.
+	// reject control characters; other bytes, such as UTF-8, are used as is.
 	for (int j = 0; j < i; j++)
-		if (!isascii(key[j]) || key[j] < 32) i = 0;
+		if (key[j] < 32) i = 0;
 
 	// returns the length of the valid passphrase sequence
 	return (i);

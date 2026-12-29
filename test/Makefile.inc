@@ -77,6 +77,7 @@ TESTS += %D%/test-hex_string_to_array.sh \
 		 %D%/test-aircrack-ng-0022.sh \
 		 %D%/test-aircrack-ng-0023.sh \
 		 %D%/test-aircrack-ng-0024.sh \
+		 %D%/test-aircrack-ng-0025.sh \
 		 %D%/test-airdecap-ng-0001.sh \
 		 %D%/test-airdecap-ng-0002.sh \
 		 %D%/test-airdecap-ng-0003.sh \
@@ -139,6 +140,7 @@ EXTRA_DIST += %D%/test-hex_string_to_array.sh \
 			  %D%/test-aircrack-ng-0022.sh \
 			  %D%/test-aircrack-ng-0023.sh \
 			  %D%/test-aircrack-ng-0024.sh \
+			  %D%/test-aircrack-ng-0025.sh \
 			  %D%/test-airdecap-ng-0001.sh \
 			  %D%/test-airdecap-ng-0002.sh \
 			  %D%/test-airdecap-ng-0003.sh \
@@ -181,7 +183,8 @@ EXTRA_DIST += %D%/test-hex_string_to_array.sh \
 			  %D%/pass.txt \
 			  %D%/test23.pcap \
 			  %D%/testm1m2m3.pcap \
-              %D%/pmkid-not-recognized.cap
+              %D%/pmkid-not-recognized.cap \
+              %D%/non-ascii-passphrase.cap
 
 if EXPECT
 EXTRA_DIST += %D%/test-aircrack-ng-0020.sh \
