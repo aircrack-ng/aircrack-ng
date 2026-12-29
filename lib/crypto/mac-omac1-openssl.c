@@ -29,6 +29,9 @@
 
 #include <aircrack-ng/defs.h>
 #include <aircrack-ng/crypto/crypto.h>
+#if OPENSSL_VERSION_NUMBER >= 0x30000000L
+#include <openssl/params.h>
+#endif
 // clang-format on
 
 API_EXPORT
@@ -43,31 +46,39 @@ int MAC_OMAC1_AES_Vector(size_t key_len,
 	size_t outlen, i;
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
-	EVP_MAC * cmac = EVP_MAC_fetch(NULL, "cmac", NULL);
-	OSSL_PARAM params[3];
-	size_t params_n = 0;
+	EVP_MAC * cmac = NULL;
+	EVP_MAC_CTX * ctx = NULL;
+	OSSL_PARAM params[2];
 
-	memset(params, 0, sizeof(params));
-	if (key_len == 16)
-		params[params_n++]
-			= OSSL_PARAM_construct_utf8_string("cipher", "aes-128-cbc", 0);
-	else if (key_len == 32)
-		params[params_n++]
+	if (key_len == 32)
+		params[0]
 			= OSSL_PARAM_construct_utf8_string("cipher", "aes-256-cbc", 0);
+	else if (key_len == 16)
+		params[0]
+			= OSSL_PARAM_construct_utf8_string("cipher", "aes-128-cbc", 0);
 	else
-		return (-1);
+		return -1;
+	params[1] = OSSL_PARAM_construct_end();
 
-	EVP_MAC_CTX * c = EVP_MAC_CTX_new(cmac);
-	EVP_MAC_init(c, key, key_len, params);
+	cmac = EVP_MAC_fetch(NULL, "cmac", NULL);
+	if (cmac == NULL) return -1;
+
+	ctx = EVP_MAC_CTX_new(cmac);
+	if (ctx == NULL) goto fail;
+
+	if (!EVP_MAC_init(ctx, key, key_len, params)) goto fail;
 	for (i = 0; i < num_elem; i++)
 	{
-		EVP_MAC_update(c, addr[i], len[i]);
+		if (!EVP_MAC_update(ctx, addr[i], len[i])) goto fail;
 	}
-	EVP_MAC_final(c, mac, &outlen, 20);
-
-	EVP_MAC_CTX_free(c);
+	if (!EVP_MAC_final(ctx, mac, &outlen, CMAC_AES_128_MAC_LEN)
+		|| outlen != CMAC_AES_128_MAC_LEN)
+		goto fail;
 
 	ret = 0;
+fail:
+	EVP_MAC_CTX_free(ctx);
+	EVP_MAC_free(cmac);
 #else
 	CMAC_CTX * ctx;
 
