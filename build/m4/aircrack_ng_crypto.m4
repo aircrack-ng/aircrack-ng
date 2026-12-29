@@ -147,9 +147,12 @@ elif test "$OPENSSL_FOUND" = yes; then
 if test x"$HAVE_CMAC" = xyes; then
     AC_MSG_CHECKING([whether OpenSSL supports CMAC])
     AC_LINK_IFELSE(
-        [AC_LANG_PROGRAM([#include <openssl/cmac.h>], [
+        [AC_LANG_PROGRAM([
+                #include <openssl/cmac.h>
+                #include <openssl/evp.h>
+            ], [
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
-# error "No CMAC here!!!"
+            EVP_MAC_free(EVP_MAC_fetch(NULL, "cmac", NULL))
 #else
             CMAC_CTX_new()
 #endif
@@ -159,6 +162,7 @@ if test x"$HAVE_CMAC" = xyes; then
             AC_DEFINE([OPENSSL_WITH_CMAC], [1], [Define if your OpenSSL has a CMAC implementation.])
             AC_MSG_RESULT([yes])
         ], [
+            HAVE_CMAC=no
             AC_MSG_RESULT([no])
         ])
 fi
