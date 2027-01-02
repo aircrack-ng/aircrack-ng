@@ -181,18 +181,26 @@ int mygetch(void)
 {
 	struct termios oldt, newt;
 	int ch = EOF;
+	const int is_tty = tcgetattr(STDIN_FILENO, &oldt) == 0;
 
-	tcgetattr(STDIN_FILENO, &oldt);
-	newt = oldt;
-	newt.c_lflag &= ~(ICANON | ECHO);
-	newt.c_cc[VMIN] = 0; /* require no keypress */
-	newt.c_cc[VTIME] = 2; /* 20 ms delay */
-	tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+	if (is_tty)
+	{
+		newt = oldt;
+		newt.c_lflag &= ~(ICANON | ECHO);
+		newt.c_cc[VMIN] = 0; /* require no keypress */
+		newt.c_cc[VTIME] = 2; /* 200 ms timeout */
+		tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+	}
 
 	char c;
-	if (read(STDIN_FILENO, &c, sizeof(char)) > 0) ch = (int) c;
+	const ssize_t got = read(STDIN_FILENO, &c, sizeof(char));
 
-	tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
+	if (is_tty) tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
+
+	if (got > 0)
+		ch = (int) c;
+	else if (got < 0 || !is_tty)
+		usleep(200000); /* no VTIME timeout here; do not spin */
 
 	return ch;
 }
